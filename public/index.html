@@ -43,6 +43,7 @@
     <div class="lane lane-exec">
       <span class="lane-name" data-i18n>Send to</span>
       <span class="method" id="method">POST</span>
+      <select class="method method-pick" id="methodPick" hidden aria-label="HTTP method" title="HTTP method — saved to the request" data-i18n-title data-i18n-aria><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></select>
       <span class="url-box"><input class="lane-url" id="execUrl" spellcheck="false" autocomplete="off" aria-label="URL" placeholder="Pick a request on the left" data-i18n-placeholder disabled><small class="url-src" id="urlSrc"></small></span>
       <button class="ghost small" id="hostVar" hidden title="Turn this host into an env variable in every request that uses it" data-i18n-title data-i18n>Use host per env</button>
       <select class="run-pick" id="runPick" hidden title="Send the whole query, or one part of it" data-i18n-title></select>

@@ -65,6 +65,7 @@ When a request opens (no network): if this env was never synced, it borrows the 
 - **Collection variables:** the Variables section of collection Settings (like Postman). Use them as `{{name}}` in any request of the collection; env values override them. **Pull values from Postman** reads the current values of the same-named collection from Postman desktop. Values whose names look like a password / apiKey / token / cookie are moved to `secrets.local.yaml` automatically.
 - Use env variables anywhere, e.g. Bearer token `{{TOKEN}}` with a different `TOKEN` per env (**Edit env**); put passwords as `{{secret:NAME}}` and keep the real value in `secrets.local.yaml`.
 - **REST hosts per env:** a REST request with a host written into its URL shows "fixed host" next to the URL. **Use host per env** turns that host (and its short / long name) into an env variable in every request that uses it, e.g. `{{NODE_SERV}}/path`, and lets you set the host for each env. With dev selected, the label shows both hosts, e.g. `Dev: dev-api:8080 · Prod: prod-api:8080`.
+- **REST method:** the method badge left of the URL is a menu: pick GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS and it is saved to the request at once (the sidebar label follows).
 
 ## Request tabs (like Postman)
 
@@ -212,7 +213,7 @@ npm test
 
 ## About
 
-Version 1.9.0 (V.01.09.00) · developer: soulrose
+Version 1.10.0 (V.01.10.00) · developer: soulrose
 
 ## License
 

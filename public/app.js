@@ -1235,6 +1235,30 @@ async function selectEnv(name, reload = true) {
 }
 
 // ---------- request ----------
+function paintMethod(m) {
+  $('methodPick').value = m;
+  $('methodPick').dataset.m = m;
+}
+$('methodPick').onchange = async (e) => {
+  const r = state.req;
+  const m = e.target.value;
+  if (r?.kind !== 'HttpRequest') return;
+  const before = r.method;
+  paintMethod(m);
+  try {
+    await api('/api/save', { file: r.file, method: m });
+    r.method = m;
+    $('opBadge').className = `op ${m}`;
+    $('opBadge').textContent = m;
+    const listed = state.tree?.requests.find((x) => x.file === r.file);
+    if (listed) listed.op = m;
+    for (const b of document.querySelectorAll(`.req[data-file="${CSS.escape(r.file)}"] .op`)) Object.assign(b, { className: `op ${m}`, textContent: m });
+  } catch (err) {
+    paintMethod(before);
+    alert(err.message);
+  }
+};
+
 async function openRequest(file) {
   const r = await api(`/api/request?file=${encodeURIComponent(file)}&env=${encodeURIComponent(state.env.name)}`);
   state.req = r;
@@ -1249,6 +1273,10 @@ async function openRequest(file) {
   $('opBadge').className = `op ${op}${RT[r.kind] ? ' rt' : ''}`;
   $('opBadge').textContent = op === 'mutation' ? 'mutation' : op === 'query' ? 'query' : op;
   $('method').textContent = r.kind === 'HttpRequest' ? r.method : RT[r.kind] ? { WebSocketRequest: 'WS', SocketIORequest: 'SIO', GrpcRequest: 'gRPC' }[r.kind] : 'POST';
+  // REST: the badge is a picker, so GET / POST / … is one click away
+  $('method').hidden = r.kind === 'HttpRequest';
+  $('methodPick').hidden = r.kind !== 'HttpRequest';
+  if (r.kind === 'HttpRequest') paintMethod(r.method);
   // URL bar: edits the env variable when the URL is exactly {{VAR}}, otherwise the request's own URL
   const envTitle = state.env.title ?? state.env.name;
   const v = r.urlVar;

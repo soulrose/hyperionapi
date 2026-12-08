@@ -49,6 +49,7 @@ const TH = {
   "Copy table": "Copy ตาราง",
   "Copy value": "Copy ค่า",
   "Could not copy — the clipboard is blocked": "copy ไม่ได้ — clipboard ถูกบล็อก",
+  "HTTP method — saved to the request": "HTTP method — บันทึกลงใน request",
   "Request timeout": "Timeout ของ request",
   "How long to wait for a response before giving up — for requests and collections that do not set their own (timeoutMs)": "รอคำตอบนานเท่าไรก่อนยกเลิก — ใช้กับ request และ collection ที่ไม่ได้ตั้ง timeoutMs เอง",
   "{n} seconds": "{n} วินาที",

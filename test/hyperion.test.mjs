@@ -1248,3 +1248,25 @@ test('response table: Copy gives whole values and tab-separated rows', async () 
   assert.deepEqual(v, ['001', 'a\tb\nc', 'W1', '["x","y"]', '{"y":1}', '']);
   assert.equal(toTsv([cols, v]), 'hn\tnote\tward.code\ttags\textra.deep.x\tgone\n001\ta b c\tW1\t["x","y"]\t{"y":1}\t');
 });
+
+test('REST: the method picked in the app is saved to the request and used when sending', async () => {
+  const { serve } = await import('../lib/server.mjs');
+  const mocks2 = await startMocks({ tokenTtlSec: 300 });
+  const root = await mkdtemp(path.join(tmpdir(), 'hyperion-method-'));
+  await writeSample(root, mocks2);
+  const file = 'collections/sample/patient/rest-ping.req.yaml';
+  await writeFile(path.join(root, file), YAML.stringify({ apiVersion: 'hyperion/v3', kind: 'HttpRequest', metadata: { name: 'Ping' }, method: 'GET', url: `${mocks2.prodUrl}/echo` }));
+  const server = await serve({ dir: root, port: 0, registry: false });
+  const post = (p, body) => fetch(`http://127.0.0.1:${server.address().port}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await post('/api/save', { file, method: 'post' })).status, 200);
+    assert.equal(YAML.parse(await readFile(path.join(root, file), 'utf8')).method, 'POST');
+    const run = await post('/api/run', { file, env: 'dev' }).then((r) => r.json());
+    assert.equal(run.request.method, 'POST');
+    assert.equal((await post('/api/save', { file, method: 'FETCH' })).status, 400);
+    assert.equal(YAML.parse(await readFile(path.join(root, file), 'utf8')).method, 'POST');
+  } finally {
+    server.close();
+    mocks2.close();
+  }
+});
