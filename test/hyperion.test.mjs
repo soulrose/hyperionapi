@@ -1270,3 +1270,44 @@ test('REST: the method picked in the app is saved to the request and used when s
     mocks2.close();
   }
 });
+
+test('REST: the body box is saved and sent (JSON with {{vars}}, plain text, empty = no body)', async () => {
+  const http = await import('node:http');
+  const { serve } = await import('../lib/server.mjs');
+  const got = [];
+  const sink = http.createServer((req, res) => {
+    let data = '';
+    req.on('data', (c) => (data += c));
+    req.on('end', () => {
+      got.push({ method: req.method, type: req.headers['content-type'], length: req.headers['content-length'], body: data });
+      res.end('{"ok":true}');
+    });
+  });
+  await new Promise((r) => sink.listen(0, '127.0.0.1', r));
+  const mocks2 = await startMocks({ tokenTtlSec: 300 });
+  const root = await mkdtemp(path.join(tmpdir(), 'hyperion-restbody-'));
+  await writeSample(root, mocks2);
+  const file = 'collections/sample/patient/rest-body.req.yaml';
+  await writeFile(path.join(root, file), YAML.stringify({ apiVersion: 'hyperion/v3', kind: 'HttpRequest', metadata: { name: 'Body' }, method: 'POST', url: `http://127.0.0.1:${sink.address().port}/x`, headers: { 'Content-Type': 'application/json' } }));
+  const server = await serve({ dir: root, port: 0, registry: false });
+  const post = (p, b) => fetch(`http://127.0.0.1:${server.address().port}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json());
+  const saved = async () => YAML.parse(await readFile(path.join(root, file), 'utf8')).body;
+  try {
+    const box = '{ "mrn": "0001", "hn": "{{TARGET_HN}}", "n": 2 }';
+    await post('/api/save', { file, body: box });
+    assert.deepEqual(await saved(), { mrn: '0001', hn: '{{TARGET_HN}}', n: 2 });
+    await post('/api/run', { file, env: 'dev', body: box });
+    assert.equal(got.at(-1).type, 'application/json');
+    assert.deepEqual(JSON.parse(got.at(-1).body), { mrn: '0001', hn: '123456', n: 2 });
+    await post('/api/run', { file, env: 'dev' }); // no box sent: the saved body goes out
+    assert.equal(JSON.parse(got.at(-1).body).mrn, '0001');
+    await post('/api/run', { file, env: 'dev', body: 'a=1&b=2' });
+    assert.equal(got.at(-1).body, 'a=1&b=2');
+    await post('/api/save', { file, body: '' });
+    assert.equal(await saved(), undefined);
+  } finally {
+    server.close();
+    sink.close();
+    mocks2.close();
+  }
+});

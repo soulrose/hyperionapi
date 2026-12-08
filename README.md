@@ -213,7 +213,7 @@ npm test
 
 ## About
 
-Version 1.10.0 (V.01.10.00) · developer: soulrose
+Version 1.10.1 (V.01.10.01) · developer: soulrose
 
 ## License
 

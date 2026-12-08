@@ -1287,7 +1287,7 @@ async function openRequest(file) {
   $('execUrl').title = v ? t('{name} value of env {envTitle} — saved automatically when edited', { name: v.name, envTitle }) : t('URL of this request — saved automatically when edited');
   paintUrlSrc();
   $('execUrl').classList.toggle('unset', !!placeholderUrl);
-  $('query').value = r.kind === 'HttpRequest' ? JSON.stringify(r.body ?? null, null, 2) : isSoap(r.kind) ? r.soap?.envelope ?? '' : RT[r.kind] ? r.rt?.message ?? '' : r.query;
+  $('query').value = r.kind === 'HttpRequest' ? (r.body == null ? '' : typeof r.body === 'string' ? r.body : JSON.stringify(r.body, null, 2)) : isSoap(r.kind) ? r.soap?.envelope ?? '' : RT[r.kind] ? r.rt?.message ?? '' : r.query;
   $('query').setAttribute('aria-label', isSoap(r.kind) ? t('SOAP envelope') : 'GraphQL query');
   $('qTab').textContent = isSoap(r.kind) ? t('Envelope') : 'Query';
   $('vars').value = JSON.stringify(r.variables ?? {}, null, 2);
@@ -1835,7 +1835,8 @@ async function send() {
   if (pick?.kind === 'operations' && !pick.name) return sendAll();
   const body = { file: state.req.file, env: state.env.name, variables, auth: readAuth(), headers: readHeaders(), scripts: readScripts() };
   if (isSoap()) body.soap = readSoap();
-  else if (state.req.kind !== 'HttpRequest') body.query = $('query').value;
+  else if (state.req.kind === 'HttpRequest') body.body = $('query').value;
+  else body.query = $('query').value;
   let op = currentOp();
   if (pick?.name) {
     const split = await api('/api/graphql/split', { query: body.query, variables });
@@ -2347,7 +2348,7 @@ async function saveNow() {
     return validate();
   }
   try {
-    await api('/api/save', { file: state.req.file, query: isGql() ? $('query').value : undefined, variables: isRt() || isSoap() ? undefined : variables, rt: isRt() ? readRt() : undefined, soap: isSoap() ? readSoap() : undefined, env: state.req.env, auth: readAuth(), headers: readHeaders(), scripts: readScripts() });
+    await api('/api/save', { file: state.req.file, query: isGql() ? $('query').value : undefined, ...(state.req.kind === 'HttpRequest' ? { body: $('query').value } : {}), variables: isRt() || isSoap() ? undefined : variables, rt: isRt() ? readRt() : undefined, soap: isSoap() ? readSoap() : undefined, env: state.req.env, auth: readAuth(), headers: readHeaders(), scripts: readScripts() });
     $('save').textContent = t('Saved {time}', { time: new Date().toLocaleTimeString() });
     // token or headers changed while the schema is not this env's own: try this env's schema again
     const authKey = JSON.stringify([readAuth(), readHeaders()]);
