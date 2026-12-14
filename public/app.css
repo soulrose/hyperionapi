@@ -397,6 +397,16 @@ input.lane-url.unset::placeholder { color: var(--exec); font-family: var(--sans)
 .ex-val { padding: 3px 8px; font: 13px var(--mono); border-radius: 7px; }
 .ex-val:disabled { opacity: .6; }
 .ex-arg small { color: var(--ink-3); font-size: 11px; }
+.ex-in { grid-template-columns: 16px auto auto minmax(60px, 1fr); }
+.ex-in:has(.ex-infold) { grid-template-columns: 16px 16px auto auto minmax(0, 1fr); }
+.ex-in .ex-infold { width: 16px; height: 16px; }
+.ex-in .ex-argname { color: var(--ink); font-family: var(--mono); }
+.ex-in.req .ex-argname::after { content: '*'; color: var(--exec); margin-left: 1px; }
+.ex-argtype { font-family: var(--mono); }
+.ex-bool { display: flex; gap: 12px; }
+.ex-bool label { display: flex; align-items: center; gap: 4px; font: 13px var(--mono); cursor: pointer; }
+.ex-bool input { margin: 0; accent-color: var(--tok-var); }
+.ex-tovar { justify-self: start; }
 .ex-allrow { padding: 3px 6px 3px calc(26px + var(--d) * 16px); }
 .ex-allrow label { display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 13px var(--sans); color: var(--accent); }
 .ex-allrow small { font-weight: 400; color: var(--ink-3); }

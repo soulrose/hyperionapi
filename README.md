@@ -71,7 +71,7 @@ When a request opens (no network): if this env was never synced, it borrows the 
 
 **Several operations or fields in one box:** a **Run** menu appears next to **Send** when the box holds two or more operations, or one operation asking for two or more root fields (e.g. `patient` and `visits`). Pick one to send only that part, with just the variables and fragments it uses, or **All**. All fields go out as the one request they are; all operations go out one by one (GraphQL runs one operation per request), in order, each with a result row, stopping at the first error (earlier ones are not rolled back). Prod asks first and lists the mutations.
 
-- **Query** — on the left, the schema's fields (loaded by itself). Open an object field: the first row **All fields (n)** ticks / unticks every plain field inside it. A field with arguments shows inputs; what you type goes to Variables and the argument is added to the query as a `$variable` (optional arguments have a checkbox). Ticking a field writes the query; unticking removes it; typing the query by hand updates the ticks. **«** folds the panel down to a "Schema" strip; drag its right edge to resize (double-click resets).
+- **Query** — on the left, the schema's fields (loaded by itself). Open an object field: the first row **All fields (n)** ticks / unticks every plain field inside it. A field with arguments shows inputs; what you type goes to Variables and the argument is added to the query as a `$variable` (optional arguments have a checkbox). An input-object argument (e.g. `input: PatientUpdate!`) lists its fields one per row: tick to send a field, type its value (true / false for Boolean), open nested inputs with ›; all of it is kept in one `$input` variable. If the value is written into the query, **Split into fields** moves it into Variables. Ticking a field writes the query; unticking removes it; typing the query by hand updates the ticks. **«** folds the panel down to a "Schema" strip; drag its right edge to resize (double-click resets).
 - **Authorization** — Inherit from collection (default), None, Bearer Token, Basic, API Key. The choice belongs to the env on screen (`execution.authByEnv.<env>` in the file); other envs keep their own. A token can be an env variable such as `{{bearer_token}}`.
 - **Headers** — this request's headers (same name as a collection header overrides it), plus the collection's headers for reference.
 - **Scripts** — written in the app: **Pre-request** (before sending, e.g. `$req.headers.set(...)`) and **Post-response (tests)** (`$test`, `$expect`, `$res.status`, `$res.json`, `$res.timeMs`; keep a value with `$env.set`). Snippet buttons: Status is 200, No GraphQL errors, Field exists, Faster than 1 s, Save a value to a variable. An empty Tests tab has a **Write a test** button.
@@ -213,7 +213,7 @@ npm test
 
 ## About
 
-Version 1.10.1 (V.01.10.01) · developer: soulrose
+Version 1.11.0 (V.01.11.00) · developer: soulrose
 
 ## License
 

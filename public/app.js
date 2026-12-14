@@ -2881,9 +2881,15 @@ async function renderExplorer() {
           `<div class="ex-arg" style="--d:${depth + 1}" data-op="${op}" data-path="${esc(p.join('.'))}" data-arg="${esc(a.name)}" data-type="${esc(a.type)}">` +
             `<input type="checkbox" class="ex-argon"${u ? ' checked' : ''}${a.required ? t(' disabled title="Required"') : ''} aria-label="${t('Send {name}', { name: esc(a.name) })}">` +
             `<span class="ex-argname">${esc(a.name)}:</span>` +
-            `<input class="ex-val" value="${esc(shown)}" placeholder="${esc(a.type)}" spellcheck="false" autocomplete="off"${u && u.var === undefined ? t(' disabled title="The value is written directly in the query"') : ''}>` +
+            (a.input
+              ? u && u.var === undefined
+                ? `<button type="button" class="ghost small ex-tovar" title="${esc(t('Move the value written in the query into Variables, one box per field'))}">${t('Split into fields')}</button>`
+                : `<small class="ex-argtype">${esc(a.type)}</small>`
+              : `<input class="ex-val" value="${esc(shown)}" placeholder="${esc(a.type)}" spellcheck="false" autocomplete="off"${u && u.var === undefined ? t(' disabled title="The value is written directly in the query"') : ''}>`) +
             `<small>${u?.var ? `$${esc(u.var)}` : ''}</small></div>`,
         );
+        // an input object: one row per field, its value kept inside the argument's variable
+        if (a.input && !(u && u.var === undefined)) inputRows(rows, { op, path: p, arg: a.name, fields: a.input, value: u?.var !== undefined ? vars[u.var] : undefined, at: [], depth: depth + 2, key: k });
       }
       if (!f.leaf) {
         const children = await exFields(op, p);
@@ -2913,13 +2919,84 @@ async function renderExplorer() {
   box.innerHTML = rows.join('');
   for (const partial of box.querySelectorAll('.ex-all[data-partial]')) partial.indeterminate = true;
   if (active) {
-    const again = box.querySelector(`.ex-arg[data-path="${CSS.escape(active.dataset.path)}"][data-arg="${CSS.escape(active.dataset.arg)}"] .ex-val`);
+    const again = box.querySelector(`.ex-arg[data-path="${CSS.escape(active.dataset.path)}"][data-arg="${CSS.escape(active.dataset.arg)}"]${active.dataset.in ? `[data-in="${CSS.escape(active.dataset.in)}"]` : ':not([data-in])'} .ex-val`);
     again?.focus();
     if (again && caret != null) again.setSelectionRange(caret, caret);
   }
 }
 
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** Rows for the fields of an input-object argument: tick = sent, a box (true / false for Boolean), nested objects fold open. */
+function inputRows(rows, { op, path, arg, fields, value, at, depth, key }) {
+  const obj = isObj(value) ? value : {};
+  for (const f of fields) {
+    const here = [...at, f.name];
+    const has = Object.hasOwn(obj, f.name);
+    const v = obj[f.name];
+    const foldKey = `${key}#${arg}.${here.join('.')}`;
+    const open = f.input && ex.expanded.has(foldKey);
+    const base = `data-op="${op}" data-path="${esc(path.join('.'))}" data-arg="${esc(arg)}" data-in="${esc(here.join('.'))}" data-type="${esc(f.type)}"`;
+    const bare = f.type.replace(/!/g, '');
+    let control = '';
+    if (f.input) control = '';
+    else if (bare === 'Boolean') {
+      control = `<span class="ex-bool">${['true', 'false'].map((b) => `<label><input type="radio" class="ex-boolval" name="${esc(foldKey)}" value="${b}"${has && String(v) === b ? ' checked' : ''}>${b}</label>`).join('')}</span>`;
+    } else {
+      const shown = !has || v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v);
+      control = `<input class="ex-val" value="${esc(shown)}" placeholder="${esc(t('Enter value'))}" spellcheck="false" autocomplete="off">`;
+    }
+    rows.push(
+      `<div class="ex-arg ex-in${f.required ? ' req' : ''}" style="--d:${depth}" ${base} title="${esc(f.description || f.type)}">` +
+        (f.input ? `<button class="ex-chev ex-infold" data-fold="${esc(foldKey)}" aria-expanded="${open}" aria-label="${t('Open {name}', { name: esc(f.name) })}"></button>` : '') +
+        `<input type="checkbox" class="ex-inon"${has ? ' checked' : ''} aria-label="${t('Send {name}', { name: esc(f.name) })}">` +
+        `<span class="ex-argname">${esc(f.name)}</span><small class="ex-argtype">${esc(f.type)}</small>${control}</div>`,
+    );
+    if (open) inputRows(rows, { op, path, arg, fields: f.input, value: v, at: here, depth: depth + 1, key });
+  }
+}
+
+/** Put one field of an input-object argument into Variables (undefined = leave it out), passing the argument first if needed. */
+async function setInputField(row, value) {
+  const path = row.dataset.path.split('.');
+  const k = exKey(row.dataset.op, path);
+  let name = ex.args[k]?.[row.dataset.arg]?.var;
+  if (!name) {
+    const r = await exCall('/api/explorer/arg', { op: row.dataset.op, path, arg: row.dataset.arg, on: true });
+    await applyBuild(r);
+    name = r.varName;
+  }
+  let vars;
+  try { vars = JSON.parse($('vars').value || '{}'); } catch { return explorerError(new Error(t('Fix the Variables JSON first'))); }
+  const at = row.dataset.in.split('.');
+  let o = (vars[name] = isObj(vars[name]) ? vars[name] : {});
+  for (const step of at.slice(0, -1)) o = o[step] = isObj(o[step]) ? o[step] : {};
+  if (value === undefined) delete o[at.at(-1)];
+  else o[at.at(-1)] = value;
+  $('vars').value = JSON.stringify(vars, null, 2);
+  paintVars();
+  scheduleSave();
+}
+
+/** A ticked field with nothing typed yet: an empty value of its type ({} for an input object). */
+const emptyOf = (row) => (row.querySelector('.ex-infold') ? {} : typedValue('', row.dataset.type));
+
 $('exTree').addEventListener('click', async (e) => {
+  const fold = e.target.closest('.ex-infold');
+  if (fold) {
+    ex.expanded.has(fold.dataset.fold) ? ex.expanded.delete(fold.dataset.fold) : ex.expanded.add(fold.dataset.fold);
+    return renderExplorer();
+  }
+  const tovar = e.target.closest('.ex-tovar');
+  if (tovar) {
+    const row = tovar.closest('.ex-arg');
+    try {
+      await applyBuild(await exCall('/api/explorer/arg-var', { op: row.dataset.op, path: row.dataset.path.split('.'), arg: row.dataset.arg }));
+    } catch (err) {
+      explorerError(err);
+    }
+    return;
+  }
   const sec = e.target.closest('.ex-section');
   const chev = e.target.closest('button.ex-chev');
   if (sec || chev) {
@@ -2985,6 +3062,19 @@ $('exTree').addEventListener('change', async (e) => {
     }
     return;
   }
+  // a field of an input-object argument: tick = sent, or a true / false pick
+  const inBox = e.target.closest('.ex-inon, .ex-boolval');
+  if (inBox) {
+    const row = inBox.closest('.ex-in');
+    try {
+      if (inBox.classList.contains('ex-boolval')) await setInputField(row, inBox.value === 'true');
+      else await setInputField(row, inBox.checked ? emptyOf(row) : undefined);
+      await renderExplorer();
+    } catch (err) {
+      explorerError(err);
+    }
+    return;
+  }
   // an optional argument's checkbox
   const argBox = e.target.closest('.ex-argon');
   if (argBox) {
@@ -2999,6 +3089,15 @@ $('exTree').addEventListener('change', async (e) => {
   }
 });
 
+// the panel was redrawn: put the cursor back at the end of the same box
+async function refocusExVal(row) {
+  await renderExplorer();
+  const sel = `.ex-arg[data-path="${CSS.escape(row.dataset.path)}"][data-arg="${CSS.escape(row.dataset.arg)}"]${row.dataset.in ? `[data-in="${CSS.escape(row.dataset.in)}"]` : ':not([data-in])'} .ex-val`;
+  const again = $('exTree').querySelector(sel);
+  again?.focus();
+  again?.setSelectionRange(again.value.length, again.value.length);
+}
+
 // typing an argument value: pass the argument (if it is not yet) and put the value in Variables
 let exValTimer;
 $('exTree').addEventListener('input', (e) => {
@@ -3007,6 +3106,22 @@ $('exTree').addEventListener('input', (e) => {
   clearTimeout(exValTimer);
   exValTimer = setTimeout(async () => {
     const row = input.closest('.ex-arg');
+    if (row.dataset.in) {
+      try {
+        const had = !!ex.args[exKey(row.dataset.op, row.dataset.path.split('.'))]?.[row.dataset.arg]?.var;
+        await setInputField(row, typedValue(input.value, row.dataset.type));
+        // this field and the objects it sits in are now sent
+        const at = row.dataset.in.split('.');
+        for (let i = 1; i <= at.length; i++) {
+          const tick = row.parentElement.querySelector(`.ex-in[data-path="${CSS.escape(row.dataset.path)}"][data-arg="${CSS.escape(row.dataset.arg)}"][data-in="${CSS.escape(at.slice(0, i).join('.'))}"] .ex-inon`);
+          if (tick) tick.checked = true;
+        }
+        if (!had) await refocusExVal(row);
+      } catch (err) {
+        explorerError(err);
+      }
+      return;
+    }
     const k = exKey(row.dataset.op, row.dataset.path.split('.'));
     const value = typedValue(input.value, row.dataset.type);
     const current = ex.args[k]?.[row.dataset.arg]?.var;
@@ -3024,9 +3139,7 @@ $('exTree').addEventListener('input', (e) => {
       const r = await exCall('/api/explorer/arg', { op: row.dataset.op, path: row.dataset.path.split('.'), arg: row.dataset.arg, on: true });
       await applyBuild(r, { setVar: r.varName ? { name: r.varName, value } : null });
       // the panel was redrawn: put the cursor back in the same box
-      const again = $('exTree').querySelector(`.ex-arg[data-path="${CSS.escape(row.dataset.path)}"][data-arg="${CSS.escape(row.dataset.arg)}"] .ex-val`);
-      again?.focus();
-      again?.setSelectionRange(again.value.length, again.value.length);
+      await refocusExVal(row);
     } catch (err) {
       explorerError(err);
     }

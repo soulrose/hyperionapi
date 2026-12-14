@@ -1311,3 +1311,29 @@ test('REST: the body box is saved and sent (JSON with {{vars}}, plain text, empt
     mocks2.close();
   }
 });
+
+test('schema explorer: an input-object argument lists its fields; one written into the query becomes a variable', async () => {
+  const { buildSchema } = await import('graphql');
+  const { fieldsAt, toggleArg, argToVariable } = await import('../lib/builder.mjs');
+  const schema = buildSchema(`
+    type Patient { hn: String }
+    input AddressInput { city: String, zip: String }
+    input PatientUpdate { mrn: ID!, citizenId: String, verified: Boolean!, address: AddressInput }
+    type Query { patient(hn: String!): Patient }
+    type Mutation { updatePatient(input: PatientUpdate!): Patient }`);
+  const arg = fieldsAt(schema, 'mutation', []).find((f) => f.name === 'updatePatient').args[0];
+  assert.deepEqual(arg.input.map((f) => [f.name, f.type, f.required]), [['mrn', 'ID!', true], ['citizenId', 'String', false], ['verified', 'Boolean!', true], ['address', 'AddressInput', false]]);
+  assert.deepEqual(arg.input[3].input.map((f) => f.name), ['city', 'zip']);
+  // passing it as a variable starts with the required fields
+  const on = toggleArg(schema, '', 'mutation', ['updatePatient'], 'input', true);
+  assert.deepEqual(on.added.input, { mrn: '', verified: false });
+  assert.match(on.query, /mutation[^(]*\(\$input: PatientUpdate!\)/);
+  // written into the query → the same value moves to Variables
+  const literal = 'mutation { updatePatient(input: {mrn: "0000001", citizenId: "x", verified: true, address: {city: "BKK"}}) { hn } }';
+  const r = argToVariable(schema, literal, 'mutation', ['updatePatient'], 'input');
+  assert.equal(r.varName, 'input');
+  assert.deepEqual(r.added.input, { mrn: '0000001', citizenId: 'x', verified: true, address: { city: 'BKK' } });
+  assert.match(r.query, /updatePatient\(input: \$input\)/);
+  assert.match(r.query, /\(\$input: PatientUpdate!\)/);
+  assert.throws(() => argToVariable(schema, 'mutation ($m: ID!) { updatePatient(input: {mrn: $m, verified: true}) { hn } }', 'mutation', ['updatePatient'], 'input'), /variables inside/);
+});
