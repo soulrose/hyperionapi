@@ -2875,21 +2875,22 @@ async function renderExplorer() {
       const used = ex.args[k] ?? {};
       for (const a of f.args) {
         const u = used[a.name];
-        const value = u?.var !== undefined ? vars[u.var] : u?.value;
+        const value = u?.var !== undefined ? vars[u.var] : u?.json ?? u?.value;
         const shown = value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value);
         rows.push(
           `<div class="ex-arg" style="--d:${depth + 1}" data-op="${op}" data-path="${esc(p.join('.'))}" data-arg="${esc(a.name)}" data-type="${esc(a.type)}">` +
             `<input type="checkbox" class="ex-argon"${u ? ' checked' : ''}${a.required ? t(' disabled title="Required"') : ''} aria-label="${t('Send {name}', { name: esc(a.name) })}">` +
             `<span class="ex-argname">${esc(a.name)}:</span>` +
             (a.input
-              ? u && u.var === undefined
-                ? `<button type="button" class="ghost small ex-tovar" title="${esc(t('Move the value written in the query into Variables, one box per field'))}">${t('Split into fields')}</button>`
+              ? u && u.var === undefined && u.json == null
+                ? `<small class="ex-argtype" title="${esc(u.value)}">${t('written in the query with $variables inside')}</small>`
                 : `<small class="ex-argtype">${esc(a.type)}</small>`
-              : `<input class="ex-val" value="${esc(shown)}" placeholder="${esc(a.type)}" spellcheck="false" autocomplete="off"${u && u.var === undefined ? t(' disabled title="The value is written directly in the query"') : ''}>`) +
+              : `<input class="ex-val" value="${esc(shown)}" placeholder="${esc(a.type)}" spellcheck="false" autocomplete="off"${u && u.var === undefined && u.json == null ? t(' disabled title="The value is written directly in the query"') : ''}>`) +
             `<small>${u?.var ? `$${esc(u.var)}` : ''}</small></div>`,
         );
         // an input object: one row per field, its value kept inside the argument's variable
-        if (a.input && !(u && u.var === undefined)) inputRows(rows, { op, path: p, arg: a.name, fields: a.input, value: u?.var !== undefined ? vars[u.var] : undefined, at: [], depth: depth + 2, key: k });
+        // (written in the query: its fields show as they are, and the first edit moves it into Variables)
+        if (a.input && !(u && u.var === undefined && u.json == null)) inputRows(rows, { op, path: p, arg: a.name, fields: a.input, value: u?.var !== undefined ? vars[u.var] : u?.json, at: [], depth: depth + 2, key: k });
       }
       if (!f.leaf) {
         const children = await exFields(op, p);
@@ -2907,11 +2908,21 @@ async function renderExplorer() {
       }
     }
   };
-  for (const op of ['query', 'mutation']) {
+  // what the editor already asks for comes first, in its order: the section it is in, then those fields, then the rest
+  const inQuery = [...ex.selected].map((k) => k.split(':')).filter(([, p]) => !p.includes('.'));
+  const firstOps = [...new Set(inQuery.map(([op]) => op))];
+  for (const op of [...firstOps, ...['query', 'mutation'].filter((o) => !firstOps.includes(o))]) {
     if (op === 'mutation' && !ex.roots?.mutation) continue;
+    if (op !== 'query' && op !== 'mutation') continue;
     const open = ex.expanded.has(`${op}:`);
     rows.push(`<button class="ex-section" data-op="${op}" aria-expanded="${open}">${op === 'query' ? 'Query' : 'Mutation'}</button>`);
-    if (open) await level(op, [], op === 'query' ? roots : await exFields(op, []), 0);
+    if (!open) continue;
+    const all = op === 'query' ? roots : await exFields(op, []);
+    const names = inQuery.filter(([o]) => o === op).map(([, p]) => p);
+    const pinned = names.map((n) => all.find((f) => f.name === n)).filter(Boolean);
+    await level(op, [], pinned, 0);
+    if (pinned.length && !q) rows.push(`<div class="ex-sep" role="separator">${t('Other fields')}</div>`);
+    await level(op, [], all.filter((f) => !names.includes(f.name)), 0);
   }
   // redraws must not steal the cursor from an argument box the user is typing in
   const active = document.activeElement?.closest?.('.ex-arg');
@@ -2960,9 +2971,11 @@ function inputRows(rows, { op, path, arg, fields, value, at, depth, key }) {
 async function setInputField(row, value) {
   const path = row.dataset.path.split('.');
   const k = exKey(row.dataset.op, path);
-  let name = ex.args[k]?.[row.dataset.arg]?.var;
+  const now = ex.args[k]?.[row.dataset.arg];
+  let name = now?.var;
   if (!name) {
-    const r = await exCall('/api/explorer/arg', { op: row.dataset.op, path, arg: row.dataset.arg, on: true });
+    // not passed yet → a new $variable; written in the query → the same value moves into Variables
+    const r = await exCall(now ? '/api/explorer/arg-var' : '/api/explorer/arg', { op: row.dataset.op, path, arg: row.dataset.arg, on: true });
     await applyBuild(r);
     name = r.varName;
   }
@@ -2986,16 +2999,6 @@ $('exTree').addEventListener('click', async (e) => {
   if (fold) {
     ex.expanded.has(fold.dataset.fold) ? ex.expanded.delete(fold.dataset.fold) : ex.expanded.add(fold.dataset.fold);
     return renderExplorer();
-  }
-  const tovar = e.target.closest('.ex-tovar');
-  if (tovar) {
-    const row = tovar.closest('.ex-arg');
-    try {
-      await applyBuild(await exCall('/api/explorer/arg-var', { op: row.dataset.op, path: row.dataset.path.split('.'), arg: row.dataset.arg }));
-    } catch (err) {
-      explorerError(err);
-    }
-    return;
   }
   const sec = e.target.closest('.ex-section');
   const chev = e.target.closest('button.ex-chev');
@@ -3136,7 +3139,8 @@ $('exTree').addEventListener('input', (e) => {
         scheduleSave();
         return;
       }
-      const r = await exCall('/api/explorer/arg', { op: row.dataset.op, path: row.dataset.path.split('.'), arg: row.dataset.arg, on: true });
+      const inline = ex.args[k]?.[row.dataset.arg];
+      const r = await exCall(inline ? '/api/explorer/arg-var' : '/api/explorer/arg', { op: row.dataset.op, path: row.dataset.path.split('.'), arg: row.dataset.arg, on: true });
       await applyBuild(r, { setVar: r.varName ? { name: r.varName, value } : null });
       // the panel was redrawn: put the cursor back in the same box
       await refocusExVal(row);

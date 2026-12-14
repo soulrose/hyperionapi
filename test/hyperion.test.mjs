@@ -1336,4 +1336,8 @@ test('schema explorer: an input-object argument lists its fields; one written in
   assert.match(r.query, /updatePatient\(input: \$input\)/);
   assert.match(r.query, /\(\$input: PatientUpdate!\)/);
   assert.throws(() => argToVariable(schema, 'mutation ($m: ID!) { updatePatient(input: {mrn: $m, verified: true}) { hn } }', 'mutation', ['updatePatient'], 'input'), /variables inside/);
+  // the panel shows a written-in value field by field before anything moves
+  const { selectedPaths } = await import('../lib/builder.mjs');
+  assert.deepEqual(selectedPaths(literal).args['mutation:updatePatient'].input.json, { mrn: '0000001', citizenId: 'x', verified: true, address: { city: 'BKK' } });
+  assert.equal(selectedPaths('mutation ($m: ID!) { updatePatient(input: {mrn: $m, verified: true}) { hn } }').args['mutation:updatePatient'].input.json, null);
 });

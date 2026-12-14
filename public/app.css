@@ -380,6 +380,8 @@ input.lane-url.unset::placeholder { color: var(--exec); font-family: var(--sans)
 .ex-tree { flex: 1; overflow: auto; padding: 0 6px 10px; font: calc(var(--code-size, 13px) + 1px)/1.6 var(--mono); }
 .ex-tree .hint { font-family: var(--sans); font-size: 12.5px; color: var(--ink-3); padding: 6px 8px; }
 .ex-section { display: flex; align-items: center; gap: 7px; width: 100%; border: 0; background: none; padding: 8px 6px 3px; color: var(--ink-3); font: 650 12px var(--sans); cursor: pointer; text-align: left; letter-spacing: .02em; }
+.ex-sep { display: flex; align-items: center; gap: 8px; margin: 6px 6px 2px 8px; color: var(--ink-3); font-size: 11px; }
+.ex-sep::after { content: ""; flex: 1; border-top: 1px solid var(--line-2); }
 .ex-section::before, button.ex-chev::before { content: ""; border: 4px solid transparent; border-left-color: currentColor; transition: transform .12s; transform-origin: 25% 50%; }
 .ex-section[aria-expanded="true"]::before, button.ex-chev[aria-expanded="true"]::before { transform: rotate(90deg); }
 .ex-row { display: grid; grid-template-columns: 16px auto 1fr auto; align-items: center; gap: 6px; padding: 2px 6px 2px calc(4px + var(--d) * 16px); border-radius: 7px; white-space: nowrap; }
@@ -406,7 +408,6 @@ input.lane-url.unset::placeholder { color: var(--exec); font-family: var(--sans)
 .ex-bool { display: flex; gap: 12px; }
 .ex-bool label { display: flex; align-items: center; gap: 4px; font: 13px var(--mono); cursor: pointer; }
 .ex-bool input { margin: 0; accent-color: var(--tok-var); }
-.ex-tovar { justify-self: start; }
 .ex-allrow { padding: 3px 6px 3px calc(26px + var(--d) * 16px); }
 .ex-allrow label { display: flex; align-items: center; gap: 7px; cursor: pointer; font: 600 13px var(--sans); color: var(--accent); }
 .ex-allrow small { font-weight: 400; color: var(--ink-3); }
