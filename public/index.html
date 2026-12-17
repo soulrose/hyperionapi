@@ -161,7 +161,8 @@
           <label class="row" data-i18n>Send in<select id="apiKeyIn"><option value="header">Header</option><option value="query">Query string</option></select></label></div>
       </div>
       <div class="rpanel form-panel" id="rtab-headers" hidden>
-        <div class="kv-edit" id="reqHeaders"><button type="button" class="ghost small kv-add">+ Header</button></div>
+        <div class="kv-edit hdr-table" id="reqHeaders"></div>
+        <datalist id="hdrNames"></datalist><datalist id="hdrValues"></datalist>
         <div id="inheritedHeaders"></div>
       </div>
       <div class="rpanel scripts-panel" id="rtab-scripts" hidden>

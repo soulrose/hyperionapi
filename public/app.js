@@ -2264,15 +2264,54 @@ function readAuth() {
   return { type: 'apiKey', apiKey: { in: $('apiKeyIn').value, name: $('apiKeyName').value.trim(), value: $('apiKeyValue').value } };
 }
 
+// header names and their usual values, offered in the Headers tab so they need not be typed
+const HEADER_HINTS = {
+  'Content-Type': ['application/json', 'application/json; charset=utf-8', 'application/x-www-form-urlencoded', 'multipart/form-data', 'text/xml; charset=utf-8', 'application/soap+xml; charset=utf-8', 'text/plain'],
+  Accept: ['application/json', '*/*', 'application/xml', 'text/xml', 'text/plain'],
+  Authorization: ['Bearer {{BEARER_TOKEN}}', 'Basic '],
+  'Accept-Language': ['th-TH', 'th', 'en-US', 'th-TH,en;q=0.8'],
+  'Accept-Encoding': ['gzip, deflate, br', 'identity'],
+  'Cache-Control': ['no-cache', 'no-store', 'max-age=0'],
+  'X-Api-Key': ['{{API_KEY}}'],
+  'X-Request-Id': ['{{$uuid}}'],
+  'X-Correlation-Id': ['{{$uuid}}'],
+  'If-None-Match': [],
+  'User-Agent': ['Hyperion'],
+  Cookie: [],
+  Origin: [],
+  Referer: [],
+};
+$('hdrNames').innerHTML = Object.keys(HEADER_HINTS).map((n) => `<option value="${esc(n)}">`).join('');
+// like Postman: no add button, an empty row always waits at the end; the boxes offer the usual names and values
+function hintHeaderRows() {
+  const box = $('reqHeaders');
+  const rows = [...box.querySelectorAll('.kv-row')];
+  const last = rows.at(-1);
+  if (!last || last.querySelector('.k').value.trim() || last.querySelector('.v').value) box.insertAdjacentHTML('beforeend', kvRow());
+  for (const row of box.querySelectorAll('.kv-row')) {
+    row.querySelector('.k').setAttribute('list', 'hdrNames');
+    row.querySelector('.k').placeholder = t('Header');
+    row.querySelector('.v').setAttribute('list', 'hdrValues');
+    row.classList.remove('blank');
+  }
+  box.querySelector('.kv-row:last-child').classList.add('blank');
+}
+$('reqHeaders').addEventListener('focusin', (e) => {
+  if (!e.target.matches('.kv-row .v')) return;
+  const name = e.target.closest('.kv-row').querySelector('.k').value.trim().toLowerCase();
+  const values = Object.entries(HEADER_HINTS).find(([n]) => n.toLowerCase() === name)?.[1] ?? [];
+  $('hdrValues').innerHTML = values.map((v) => `<option value="${esc(v)}">`).join('');
+});
+
 function fillHeaders(headers, inherited) {
   const box = $('reqHeaders');
-  for (const row of box.querySelectorAll('.kv-row')) row.remove();
-  box.querySelector('.kv-add').insertAdjacentHTML('beforebegin', Object.entries(headers ?? {}).map(([k, v]) => kvRow(k, v)).join(''));
+  box.innerHTML = Object.entries(headers ?? {}).map(([k, v]) => kvRow(k, v)).join('');
   const inh = Object.entries(inherited ?? {});
   $('inheritedHeaders').innerHTML = inh.length
     ? `<p class="hint">${t('Also sent, from the collection (a header above with the same name overrides it)')}</p>${inh.map(([k, v]) => `<div class="kv-row inherited"><input class="k" value="${esc(k)}" disabled><input class="v" value="${esc(v)}" disabled><span></span></div>`).join('')}`
     : '';
   $('headersDot').hidden = !Object.keys(headers ?? {}).length;
+  hintHeaderRows();
 }
 
 function readHeaders() {
@@ -2317,14 +2356,16 @@ $('bearerToken').addEventListener('input', () => {
   }, 300);
 });
 $('reqHeaders').addEventListener('click', (e) => {
-  if (e.target.closest('.kv-rm')) e.target.closest('.kv-row').remove();
-  if (e.target.closest('.kv-add')) {
-    e.target.closest('.kv-add').insertAdjacentHTML('beforebegin', kvRow());
-    [...$('reqHeaders').querySelectorAll('.kv-row')].at(-1).querySelector('.k').focus();
+  if (e.target.closest('.kv-rm')) {
+    e.target.closest('.kv-row').remove();
+    hintHeaderRows();
   }
   $('headersDot').hidden = !Object.keys(readHeaders()).length;
 });
-$('reqHeaders').addEventListener('input', () => { $('headersDot').hidden = !Object.keys(readHeaders()).length; });
+$('reqHeaders').addEventListener('input', () => {
+  $('headersDot').hidden = !Object.keys(readHeaders()).length;
+  hintHeaderRows(); // typing in the empty row opens the next one
+});
 $('unmask').onchange = () => state.result && renderResult();
 
 // ---------- buttons ----------
@@ -2365,7 +2406,7 @@ $('preScript').addEventListener('input', () => (markScripts(), scheduleSave()));
 $('postScript').addEventListener('input', () => (markScripts(), scheduleSave()));
 $('rtab-auth').addEventListener('change', scheduleSave);
 $('reqHeaders').addEventListener('input', scheduleSave);
-$('reqHeaders').addEventListener('click', (e) => e.target.closest('.kv-add, .kv-rm') && scheduleSave());
+$('reqHeaders').addEventListener('click', (e) => e.target.closest('.kv-rm') && scheduleSave());
 // schema loads by itself: when a request opens / the env changes and there is none yet (or it is old or borrowed),
 // and again after the URL changes. Each collection + env is tried once per session unless forced.
 const schemaTried = new Set();

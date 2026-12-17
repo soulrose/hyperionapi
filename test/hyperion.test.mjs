@@ -955,7 +955,7 @@ test('SSL certificate verification: a self-signed HTTPS / WSS server is refused,
     return s.log.find((e) => e.dir === 'in')?.data ?? null;
   };
   try {
-    delete process.env.HYPERION_SSL_VERIFY;
+    process.env.HYPERION_SSL_VERIFY = 'true'; // not this computer's Settings
     await assert.rejects(send({ url }), /failed/);
     assert.equal(await wsFirst(), null);
     process.env.HYPERION_SSL_VERIFY = 'false';
@@ -1340,4 +1340,40 @@ test('schema explorer: an input-object argument lists its fields; one written in
   const { selectedPaths } = await import('../lib/builder.mjs');
   assert.deepEqual(selectedPaths(literal).args['mutation:updatePatient'].input.json, { mrn: '0000001', citizenId: 'x', verified: true, address: { city: 'BKK' } });
   assert.equal(selectedPaths('mutation ($m: ID!) { updatePatient(input: {mrn: $m, verified: true}) { hn } }').args['mutation:updatePatient'].input.json, null);
+});
+
+test('response text follows the charset the server names (Thai windows-874 / TIS-620), UTF-8 otherwise', async () => {
+  const http = await import('node:http');
+  const { send } = await import('../lib/http.mjs');
+  const thai = Buffer.from([0xa1, 0xb4, 0xca, 0xcd, 0xba]); // "กดสอบ" in windows-874
+  const bodies = {
+    '/xml': ['text/xml', Buffer.concat([Buffer.from('<?xml version="1.0" encoding="windows-874"?><err>'), thai, Buffer.from('</err>')])],
+    '/header': ['text/plain; charset=TIS-620', thai],
+    '/utf8': ['application/json', Buffer.from('{"msg":"ทดสอบ"}')],
+  };
+  const server = http.createServer((req, res) => {
+    const [type, body] = bodies[req.url];
+    res.setHeader('content-type', type);
+    res.end(body);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    assert.match((await send({ url: `${base}/xml` })).text, /<err>กดสอบ<\/err>/);
+    const h = await send({ url: `${base}/header` });
+    assert.equal(h.text, 'กดสอบ');
+    assert.equal(h.size, 5);
+    assert.equal((await send({ url: `${base}/utf8` })).json.msg, 'ทดสอบ');
+  } finally {
+    server.close();
+  }
+});
+
+test('REST: a new request starts with Accept and Content-Type application/json', async () => {
+  const { createRequest } = await import('../lib/scaffold.mjs');
+  const { project } = await makeProject();
+  const rel = await createRequest(project, { collection: 'collections/sample', name: 'New REST', kind: 'HttpRequest', method: 'post' });
+  const doc = YAML.parse(await readFile(path.join(project.root, typeof rel === 'string' ? rel : rel.file), 'utf8'));
+  assert.equal(doc.method, 'POST');
+  assert.deepEqual(doc.headers, { Accept: 'application/json', 'Content-Type': 'application/json' });
 });

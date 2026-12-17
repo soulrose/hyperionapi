@@ -27,7 +27,7 @@
 
 แก้อะไรก็บันทึกเอง: URL ในแถบแดง, query, variables, Authorization, Headers, flow, หน้าต่าง env และตั้งค่า collection — ไม่มีปุ่มบันทึก (Ctrl+S บันทึกทันที)
 
-**ตรวจ SSL certificate:** Settings → เปิดไว้เป็นค่าเริ่มต้น · ปิดเพื่อยอมรับ certificate แบบ self-signed / CA ภายใน ทุกชนิด request (HTTP, login, WebSocket / Socket.IO, gRPC) แถบบนจะขึ้น "SSL check off" ตอนปิด · เก็บใน `~/.hyperion/settings.json` · ใช้ `HYPERION_SSL_VERIFY=false` กับ CLI / CI ได้
+**ตรวจ SSL certificate:** Settings → เปิดไว้เป็นค่าเริ่มต้น · ปิดเพื่อยอมรับ certificate แบบ self-signed / CA ภายใน ทุกชนิด request (HTTP, login, WebSocket / Socket.IO, gRPC) แถบบนจะขึ้น "SSL check off" ตอนปิด · เก็บใน `~/.hyperion/settings.json` · ใช้ `HYPERION_SSL_VERIFY=false` (หรือ `true`) กับ CLI / CI ได้ · ข้อความใน response ถอดตาม charset ที่ server บอก (Content-Type หรือบรรทัดประกาศของ XML / HTML เช่น `encoding="windows-874"`) ภาษาไทยแบบ TIS-620 จึงอ่านได้ถูก
 
 **Timeout ของ request:** Settings → ค่าเริ่มต้น 15 วินาที (ตั้งได้ถึง 10 นาที) สำหรับ API ที่ช้า · ใช้กับ request, login, การโหลด schema และ WSDL ที่ไม่ได้ตั้ง `timeoutMs` เอง · ถ้า request หรือ `_collection.yaml` ตั้ง `execution.timeoutMs` ไว้ ค่านั้นชนะ · เก็บใน `~/.hyperion/settings.json` · ใช้ `HYPERION_TIMEOUT_MS` กับ CLI / CI ได้
 
@@ -76,6 +76,7 @@ schema โหลดเอง (ตอนเปิด request / เปลี่ย
 - **ยิงไปที่** (แดง) = URL ที่ request จะไปจริง · **Schema จาก** (เหลือง) = schema ที่ใช้ทำ autocomplete มาจากไหน ดึงเมื่อไหร่
 - Editor: พิมพ์แล้ว autocomplete ขึ้นเอง หรือ `Ctrl+Space` · `Ctrl+Enter` ยิง · `Ctrl+S` บันทึก query/variables ลงไฟล์
 - Response: field ใน `masking.fields` ของ `_collection.yaml` ถูกซ่อน ติ๊ก "แสดงข้อมูล" เพื่อดูค่าจริง
+- **header ของ REST:** request REST ที่สร้างใหม่มี `Accept` และ `Content-Type: application/json` ให้เลย · ไม่มีปุ่มเพิ่มแบบ Postman: มีแถวว่างรออยู่ท้ายตาราง พิมพ์แล้วแถวใหม่โผล่ต่อให้ · ช่องชื่อและค่าของ header มีรายการให้เลือก (Content-Type, Accept, Authorization, Accept-Language, Cache-Control, X-Request-Id …)
 - **method ของ REST:** ป้าย method ทางซ้ายของ URL เป็นเมนู เลือก GET, POST, PUT, PATCH, DELETE, HEAD หรือ OPTIONS แล้วบันทึกลง request ทันที (ป้ายในแถบซ้ายเปลี่ยนตาม)
 - **มุมมองตาราง:** response เปิดเป็น **JSON** หรือ **XML** ดิบก่อน กด **ตาราง** เพื่อดูรายการในนั้น (เช่น `data.patients` หรือ element ที่ซ้ำกันใน SOAP Body เช่น `GetPatientResponse.patient.visit`) เป็นตาราง เลือกรายการที่ใหญ่ที่สุดก่อน ถ้ามีหลายรายการเลือกจากเมนูได้ คลิกหัวคอลัมน์เพื่อเรียง (▲ / ▼ / ไม่เรียง) field ซ้อนแสดงเป็นคอลัมน์แบบ `address.city` ถ้ามีข้อมูลเดียวจะแสดงเป็น ชื่อช่อง / ค่า ช่อง **ค้นในผลลัพธ์** กรองแถวและไฮไลต์คำที่เจอ ในโหมด **JSON** (หรือ XML / ข้อความ) จะไฮไลต์ใน body ดิบ กด Enter ไปที่ถัดไป ชี้ที่ช่องจะมีปุ่ม **copy** ค่าทั้งหมดของช่องนั้น (object เป็น JSON) · ปุ่ม **Copy ตาราง** copy แถวที่แสดงอยู่ (ตามที่ค้น) เป็นข้อความคั่นด้วย tab วางใน Excel ได้ · field ที่ถูกซ่อนยังซ่อนอยู่ในตาราง และจำว่าเลือกตารางหรือแบบดิบไว้
 - **`{{ตัวแปร}}` ในช่องกรอก:** เอาเมาส์ชี้ช่อง (URL, header, auth, ค่าใน env) จะเห็นว่า `{{NAME}}` แต่ละตัวมีค่าอะไรใน env ที่เลือกอยู่และมาจากไหน (env, collection, runtime, …) · token, password, key แสดงแค่ตัวต้น · พิมพ์ `{{` จะขึ้นรายชื่อตัวแปร (รวม `$today`, `$uuid`, …) เลือกด้วย ↑ ↓ แล้ว Enter / Tab

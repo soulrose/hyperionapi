@@ -54,6 +54,7 @@ const TH = {
   "Enter value": "ใส่ค่า",
   "Fix the Variables JSON first": "แก้ JSON ใน Variables ให้ถูกก่อน",
   "Other fields": "field อื่น",
+  "Header": "ชื่อ header",
   "Request timeout": "Timeout ของ request",
   "How long to wait for a response before giving up — for requests and collections that do not set their own (timeoutMs)": "รอคำตอบนานเท่าไรก่อนยกเลิก — ใช้กับ request และ collection ที่ไม่ได้ตั้ง timeoutMs เอง",
   "{n} seconds": "{n} วินาที",

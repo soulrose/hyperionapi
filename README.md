@@ -32,7 +32,7 @@ npm run shortcut        # Windows: puts a "Hyperion API" icon on the Desktop
 
 **Fonts:** the same **Settings** dialog sets the UI font, text size (90–125%), code font and code size. Only fonts installed on this computer are listed; changes apply at once and are remembered. Thai falls back to a Thai font when the chosen one has no Thai letters.
 
-**SSL certificate verification:** Settings → on by default. Turn it off to accept self-signed / internal-CA certificates for every kind of request (HTTP, logins, WebSocket / Socket.IO, gRPC); the top bar shows "SSL check off" while it is off. Kept in `~/.hyperion/settings.json`; `HYPERION_SSL_VERIFY=false` does the same for the CLI / CI.
+**SSL certificate verification:** Settings → on by default. Turn it off to accept self-signed / internal-CA certificates for every kind of request (HTTP, logins, WebSocket / Socket.IO, gRPC); the top bar shows "SSL check off" while it is off. Kept in `~/.hyperion/settings.json`; `HYPERION_SSL_VERIFY=false` (or `true`) does the same for the CLI / CI. Response text is decoded in the charset the server names (Content-Type, or an XML / HTML declaration such as `encoding="windows-874"`), so Thai TIS-620 replies read correctly.
 
 **Request timeout:** Settings → 15 s by default (up to 10 min) for slow APIs. Applies to requests, logins, schema and WSDL loads that set no `timeoutMs` of their own; `execution.timeoutMs` in a request or `_collection.yaml` still wins. Kept in `~/.hyperion/settings.json`; `HYPERION_TIMEOUT_MS` does the same for the CLI / CI.
 
@@ -66,6 +66,7 @@ When a request opens (no network): if this env was never synced, it borrows the 
 - Use env variables anywhere, e.g. Bearer token `{{TOKEN}}` with a different `TOKEN` per env (**Edit env**); put passwords as `{{secret:NAME}}` and keep the real value in `secrets.local.yaml`.
 - **REST hosts per env:** a REST request with a host written into its URL shows "fixed host" next to the URL. **Use host per env** turns that host (and its short / long name) into an env variable in every request that uses it, e.g. `{{NODE_SERV}}/path`, and lets you set the host for each env. With dev selected, the label shows both hosts, e.g. `Dev: dev-api:8080 · Prod: prod-api:8080`.
 - **REST method:** the method badge left of the URL is a menu: pick GET, POST, PUT, PATCH, DELETE, HEAD or OPTIONS and it is saved to the request at once (the sidebar label follows).
+- **REST headers:** a new REST request starts with `Accept` and `Content-Type: application/json`. Like Postman there is no add button: an empty row waits at the end and typing in it opens the next. Header name and value boxes offer the usual choices (Content-Type, Accept, Authorization, Accept-Language, Cache-Control, X-Request-Id …).
 
 ## Request tabs (like Postman)
 
@@ -213,7 +214,7 @@ npm test
 
 ## About
 
-Version 1.11.1 (V.01.11.01) · developer: soulrose
+Version 1.12.0 (V.01.12.00) · developer: soulrose
 
 ## License
 

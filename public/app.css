@@ -469,6 +469,8 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 .kv-row input { font-family: var(--mono); font-size: 13px; }
 .kv-row .icon-btn { visibility: visible; }
 .kv-add { justify-self: start; }
+.hdr-table .kv-row.blank .kv-rm { visibility: hidden; }
+.hdr-table .kv-row.blank input { border-style: dashed; }
 #reqHeaders .kv-row input { width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--input-bg); }
 
 /* import dialog */
