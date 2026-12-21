@@ -1,4 +1,4 @@
-/* Hyperion — modern Aero: a soft aurora backdrop, frosted glass panels (Windows 11 Acrylic style), flat controls.
+/* Hyperion — modern Aero: frosted glass panels (Windows 11 Acrylic style), flat controls. Light: a soft aurora backdrop; dark: Mica graphite.
    Colour carries meaning: red = the real target / mutations, amber = schema source, green = passed, azure = interface. */
 :root {
   --bg: #eef3f9;
@@ -44,46 +44,62 @@
   --r-ctl: 9px;
   color-scheme: light;
 }
+/* Dark: neutral graphite like Windows 11 Mica (no navy, no colour blobs), crisp white text and the Windows sky
+   accent for the interface; red = real target, amber = schema, green = passed. A faint sky sheen at the top left. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a111e;
-    --aurora-1: rgba(40, 110, 220, .35);
-    --aurora-2: rgba(110, 80, 220, .28);
-    --aurora-3: rgba(20, 160, 140, .24);
-    --glass: rgba(17, 26, 42, .68);
-    --glass-strong: rgba(22, 32, 50, .94);
+    --bg: #1b1b1d;
+    --dawn: rgba(96, 205, 255, .05);
+    --dawn-2: rgba(96, 205, 255, .09);
+    --aurora-1: transparent;
+    --aurora-2: transparent;
+    --aurora-3: transparent;
+    --glass: rgba(38, 38, 41, .8);
+    --glass-strong: rgba(44, 44, 47, .97);
     --edge: rgba(255, 255, 255, .07);
-    --outline: rgba(0, 0, 0, .3);
-    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .3);
-    --shadow-pop: 0 4px 10px rgba(0, 0, 0, .35), 0 24px 60px rgba(0, 0, 0, .5);
-    --ink: #e6edf6;
-    --ink-2: #a9b6c7;
-    --ink-3: #6f7f94;
-    --line: rgba(255, 255, 255, .1);
-    --line-2: rgba(255, 255, 255, .06);
-    --fill: rgba(255, 255, 255, .05);
-    --fill-2: rgba(255, 255, 255, .09);
-    --accent: #4aa3ff;
-    --accent-2: #2f8ef5;
-    --accent-soft: rgba(74, 163, 255, .14);
-    --accent-ring: rgba(74, 163, 255, .35);
-    --exec: #ff6369;
-    --exec-2: #e5484d;
-    --exec-soft: rgba(255, 99, 105, .14);
-    --schema: #f0a24b;
-    --schema-soft: rgba(240, 162, 75, .14);
-    --pass: #4cc38a;
-    --pass-soft: rgba(76, 195, 138, .14);
-    --code-bg: rgba(6, 12, 24, .45);
-    --input-bg: rgba(255, 255, 255, .05);
-    --tok-key: #7cc0ff;
-    --tok-str: #a5d6ff;
-    --tok-num: #d2a8ff;
-    --tok-var: #ffb46b;
-    --tok-com: #6f7f94;
-    --tok-type: #7ee2a8;
+    --outline: rgba(0, 0, 0, .35);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 12px 32px rgba(0, 0, 0, .35);
+    --shadow-pop: 0 4px 12px rgba(0, 0, 0, .4), 0 26px 64px rgba(0, 0, 0, .55);
+    --ink: #f3f3f5;
+    --ink-2: #b4b4ba;
+    --ink-3: #85858c;
+    --line: rgba(255, 255, 255, .09);
+    --line-2: rgba(255, 255, 255, .055);
+    --fill: rgba(255, 255, 255, .055);
+    --fill-2: rgba(255, 255, 255, .1);
+    --accent: #60cdff;
+    --accent-2: #3fb8f0;
+    --accent-ink: #00253a;
+    --accent-soft: rgba(96, 205, 255, .13);
+    --accent-ring: rgba(96, 205, 255, .35);
+    --exec: #ff6b6b;
+    --exec-2: #ef5454;
+    --exec-soft: rgba(255, 107, 107, .14);
+    --schema: #fcc35b;
+    --schema-soft: rgba(252, 195, 91, .14);
+    --pass: #6ccb8a;
+    --pass-soft: rgba(108, 203, 138, .14);
+    --code-bg: rgba(18, 18, 20, .55);
+    --input-bg: rgba(255, 255, 255, .045);
+    --tok-key: #7fd4ff;
+    --tok-str: #ffd18a;
+    --tok-num: #ff9ecb;
+    --tok-var: #ffb454;
+    --tok-com: #7c7c84;
+    --tok-type: #7ee0b8;
     color-scheme: dark;
   }
+  /* :root raises these above the base rules that come later in the file */
+  :root body::before {
+    background:
+      radial-gradient(95% 48% at 50% 104%, var(--dawn), transparent 72%),
+      radial-gradient(60% 45% at 6% -14%, var(--dawn-2), transparent 70%);
+    filter: none;
+  }
+  /* pale ice buttons carry dark text; glows follow the theme's hues */
+  :root .primary, :root .fstart { color: var(--accent-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(96, 205, 255, .18); }
+  :root .send, :root .danger, :root .envs button[aria-checked="true"].protected { box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 14px rgba(255, 107, 107, .22); }
+  :root .brand img, :root .about-hero img { box-shadow: 0 2px 10px rgba(96, 205, 255, .25); }
 }
 
 /* ---------- base ---------- */
@@ -773,3 +789,27 @@ body.soap-mode #lint, body.soap-mode .q-main > .sub-head, body.soap-mode .vars-w
 .cell-copy:hover { color: var(--accent); }
 .cell-copy.copied, #bodyCopy.copied { color: var(--pass); }
 .body-bar #bodyCopy { margin-left: auto; white-space: nowrap; flex-shrink: 0; }
+
+/* ---------- dark, modern theme: one slab of stone instead of floating cards ----------
+   The panels join edge to edge; the 1px seams between them are the only lines.
+   Square-ish controls, a bar (not a pill) marks the open request, an underline marks the env. Dialogs and menus
+   still float. Only the Modern theme in dark mode; light mode and the other themes keep their shapes. */
+@media (prefers-color-scheme: dark) {
+  :root:is(:not([data-theme]), [data-theme="modern"]) { --r-ctl: 5px; }
+  :root:is(:not([data-theme]), [data-theme="modern"]) body { padding: 0; gap: 1px; background: #343438; }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .work { gap: 1px; }
+  :root:is(:not([data-theme]), [data-theme="modern"]) :is(.top, .rail, .guard, .work > *) {
+    border: 0; border-radius: 0; box-shadow: none;
+  }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .top { box-shadow: inset 0 1px 0 var(--edge); }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .envs { border-radius: 6px; background: transparent; padding: 0; gap: 0; }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .envs button { border-radius: 0; }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .envs button[aria-checked="true"]:not(.protected) {
+    background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent);
+  }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .req { border-radius: 0 5px 5px 0; }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .req[aria-current="true"] {
+    background: var(--fill); color: var(--ink); box-shadow: inset 2px 0 0 var(--accent);
+  }
+  :root:is(:not([data-theme]), [data-theme="modern"]) .lane::before { top: 0; bottom: 0; border-radius: 0; width: 2px; }
+}

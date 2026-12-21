@@ -1,0 +1,90 @@
+/* Neon: a night-mode game launcher. Deep indigo, floating rounded cards with a faint violet rim, a pink-to-violet
+   gradient on the main action, electric-blue filled chips for what is picked, cyan and lime for data.
+   Always dark. Loaded on top of app.css (themes.js); every rule is under html[data-theme="neon"]. */
+html[data-theme="neon"] {
+  color-scheme: dark;
+  --bg: #0c0d24;
+  --glass: rgba(27, 29, 68, .78);
+  --glass-strong: rgba(32, 34, 78, .97);
+  --edge: rgba(150, 140, 255, .14);
+  --outline: rgba(4, 4, 20, .5);
+  --shadow: 0 2px 4px rgba(4, 4, 20, .4), 0 16px 40px rgba(4, 4, 20, .45);
+  --shadow-pop: 0 6px 16px rgba(4, 4, 20, .5), 0 30px 70px rgba(4, 4, 20, .6);
+  --ink: #f4f4ff;
+  --ink-2: #a9abd8;
+  --ink-3: #7276ad;
+  --line: rgba(150, 150, 255, .14);
+  --line-2: rgba(150, 150, 255, .08);
+  --fill: rgba(150, 150, 255, .08);
+  --fill-2: rgba(150, 150, 255, .14);
+  --accent: #3d8bff;
+  --accent-2: #2a74ec;
+  --accent-ink: #fff;
+  --accent-soft: rgba(61, 139, 255, .16);
+  --accent-ring: rgba(61, 139, 255, .45);
+  --exec: #ff4fa3;
+  --exec-2: #e83a8d;
+  --exec-soft: rgba(255, 79, 163, .15);
+  --schema: #ffc23d;
+  --schema-soft: rgba(255, 194, 61, .14);
+  --pass: #3ee08f;
+  --pass-soft: rgba(62, 224, 143, .14);
+  --code-bg: rgba(12, 13, 36, .55);
+  --input-bg: rgba(12, 13, 36, .6);
+  --tok-key: #5fe3f5;
+  --tok-str: #f5a3f0;
+  --tok-num: #ffc23d;
+  --tok-var: #c08cff;
+  --tok-com: #6b6fa5;
+  --tok-type: #3ee08f;
+  --grad: linear-gradient(90deg, #e042f5, #7b4dff);
+  --r: 18px;
+  --r-ctl: 10px;
+}
+
+/* the night sky: a pink glow top right, a cyan one bottom left */
+html[data-theme="neon"] body { background: var(--bg); }
+html[data-theme="neon"] body::before {
+  background:
+    radial-gradient(45% 50% at 92% 4%, rgba(224, 66, 245, .22), transparent 70%),
+    radial-gradient(45% 50% at 4% 100%, rgba(40, 200, 240, .16), transparent 70%),
+    radial-gradient(60% 60% at 50% 50%, rgba(80, 70, 200, .12), transparent 75%);
+  filter: none;
+}
+
+/* the main action: a glowing pink-violet capsule */
+html[data-theme="neon"] .send {
+  background: var(--grad); border-radius: 999px; padding: 6px 20px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08) inset, 0 6px 22px rgba(170, 70, 255, .45);
+}
+html[data-theme="neon"] .send:hover:not(:disabled) { filter: brightness(1.08); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12) inset, 0 8px 28px rgba(200, 80, 255, .6); }
+html[data-theme="neon"] .send kbd { background: rgba(255, 255, 255, .18); border-radius: 999px; padding: 1px 8px; }
+html[data-theme="neon"] .primary, html[data-theme="neon"] .fstart { color: #fff; border-radius: 999px; box-shadow: 0 4px 16px rgba(61, 139, 255, .4); }
+html[data-theme="neon"] .danger { border-radius: 999px; box-shadow: 0 4px 16px rgba(255, 79, 163, .35); }
+
+/* envs: chips; the picked one is a filled blue chip, prod a filled pink one */
+html[data-theme="neon"] .envs { background: transparent; gap: 6px; padding: 0; }
+html[data-theme="neon"] .envs button { border-radius: 999px; background: var(--fill); padding: 4px 14px; }
+html[data-theme="neon"] .envs button[aria-checked="true"] { background: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(61, 139, 255, .45); }
+html[data-theme="neon"] .envs button[aria-checked="true"].protected { background: var(--exec); box-shadow: 0 4px 14px rgba(255, 79, 163, .45); }
+
+/* the two lanes: neon bars */
+html[data-theme="neon"] .lane-exec::before { background: var(--grad); box-shadow: 0 0 10px rgba(224, 66, 245, .6); }
+html[data-theme="neon"] .lane-schema::before { background: var(--schema); box-shadow: 0 0 10px rgba(255, 194, 61, .5); }
+
+/* the open request: a lit row like the "Popular now" list */
+html[data-theme="neon"] .req { border-radius: 12px; }
+html[data-theme="neon"] .req[aria-current="true"] {
+  background: linear-gradient(90deg, rgba(224, 66, 245, .18), rgba(123, 77, 255, .1)); color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(200, 120, 255, .28);
+}
+
+/* tabs: a gradient underline */
+html[data-theme="neon"] .tabs button[aria-selected="true"]::after { background: var(--grad); height: 3px; border-radius: 3px; box-shadow: 0 0 8px rgba(200, 80, 255, .55); }
+
+/* status pill and small badges glow a little */
+html[data-theme="neon"] .status.ok { box-shadow: 0 0 12px rgba(62, 224, 143, .35); }
+html[data-theme="neon"] .status.err { box-shadow: 0 0 12px rgba(255, 79, 163, .4); }
+html[data-theme="neon"] .seg { border-radius: 999px; }
+html[data-theme="neon"] .seg label { border-radius: 999px; }
+html[data-theme="neon"] input[type="checkbox"], html[data-theme="neon"] input[type="radio"] { accent-color: var(--accent); }

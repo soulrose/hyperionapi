@@ -4,6 +4,7 @@
 export const THEMES = [
   { id: 'modern', name: 'Modern (default)' },
   { id: 'aero', name: 'Frutiger Aero (Vista)' },
+  { id: 'neon', name: 'Neon (dark)' },
 ];
 
 const KEY = 'hyperion.theme';
